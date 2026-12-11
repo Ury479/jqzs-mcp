@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+# 永远不要把真实剪贴板数据提交进仓库
+*.sqlite
+*.sqlite-journal
+!test/fixtures/*.sqlite
+.env
