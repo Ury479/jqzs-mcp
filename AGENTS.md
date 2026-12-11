@@ -16,10 +16,10 @@ npx @modelcontextprotocol/inspector node dist/index.js
 
 ## 铁律（违反就是 bug）
 1. **测试和调试绝不连接真实的 `~/.clipboard/db.sqlite`**，只用 `test/fixtures/*.sqlite`，或者通过 `JQZS_DB_PATH` 指向一个副本
-2. **读连接必须用 `mode=ro`**，写连接只能在 `WriteService` 里打开
+2. **读连接必须用 `mode=ro`**，写连接只能在 `WriteService` 里打开。**读事务也要短**：源库是 rollback journal 模式，读的时候持有共享锁，会推迟剪切助手提交写入（评审 C13）
 3. 写事务必须用 `BEGIN IMMEDIATE`，加上 `busy_timeout=3000`，事务里不做任何 I/O 或计算；拿不到锁就抛 `DB_BUSY`，**不允许重试循环强写**
 4. 每次写操作前，**先把修改前的值写进 oplog**，再改源库；两步在同一个逻辑流程里，oplog 写失败就中止
-5. `post.id` 一律按**字符串**处理（15 位整数，接近 JS 安全整数上限）；SQL 绑定时用 `BigInt`
+5. `post.id` 一律按**字符串**处理（15 位整数，虽然没有超过 JS 安全整数上限，但统一按字符串处理可以避免精度隐患，也方便以后格式变化）；SQL 绑定时用 `BigInt`
 6. 时间格式和源库保持一致：`YYYY-MM-DD HH:mm:ss.SSS +00:00`
 7. 永远不读 `contentType=1` 的 `content`（图片 base64，单条可能有几十 MB）；SQL 里要显式列出字段，**禁止写 `SELECT *`**
 8. 删除只能是软删除：`status=1` + 更新 `editTime`（和 App 自己的删除完全一致）。**不要用 `isDelete`**，App 不认它。禁止 `DELETE FROM`

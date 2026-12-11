@@ -214,7 +214,7 @@ cd jqzs-mcp && npm install && npm run dev
 ```
 开始之前请先读 [AGENTS.md](AGENTS.md)（开发铁律），设计文档在 [docs/](docs/)。
 
-安全评审记录见 [docs/06-安全评审记录.md](docs/06-安全评审记录.md)。发现安全问题？请参考 [docs/05-安全对抗测试指令.md](docs/05-安全对抗测试指令.md)，或者直接提 Issue。涉及密钥泄露的问题请不要公开，通过 GitHub Security Advisory 私下报告。
+安全评审记录见 [docs/06-安全评审记录.md](docs/06-安全评审记录.md)，GPT 原始报告见 [docs/07](docs/07-GPT安全评审报告.md)，修复进度见 [docs/08-安全修复追踪矩阵.md](docs/08-安全修复追踪矩阵.md)。发现安全问题？请参考 [docs/05-安全对抗测试指令.md](docs/05-安全对抗测试指令.md)，或者直接提 Issue。涉及密钥泄露的问题请不要公开，通过 GitHub Security Advisory 私下报告。
 
 ## License
 [MIT](LICENSE) © Ury479

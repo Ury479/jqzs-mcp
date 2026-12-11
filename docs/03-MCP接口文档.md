@@ -1,7 +1,7 @@
 # 03 MCP 接口文档（Tools / Prompts / Resources）
 
 > 协议：MCP（`@modelcontextprotocol/sdk`）｜ 传输方式：stdio / Streamable HTTP
-> 通用约定：所有 id 都是**字符串**，因为 `post.id` 是 15 位整数，接近 JS 安全整数的上限，统一按字符串传递；时间统一用 ISO 8601。
+> 通用约定：所有 id 都是**字符串**，`post.id` 是 15 位整数，统一按字符串传递，避免精度隐患；时间统一用 ISO 8601。
 
 ## 0. Server instructions（发给客户端的使用说明）
 ```
@@ -47,7 +47,7 @@ annotations: `readOnlyHint: true`
   "total_estimate": 37
 }
 ```
-排序：relevance = BM25 × 时间衰减（半衰期 30 天）×（属于「AI提示词」分组时 × 1.5）。
+排序：relevance = `-bm25()` × 时间衰减（半衰期 30 天）×（属于提示词分组时 × 1.5）。注意 FTS5 的 `bm25()` 越小越相关，必须先取负数再加权，否则排序会反过来。
 
 ### 1.2 `get_clip`（只读）
 | 参数 | 类型 | 必填 | 说明 |
