@@ -40,6 +40,7 @@ npx @modelcontextprotocol/inspector node dist/index.js
 格式：`- YYYY-MM-DD｜现象｜根因｜修复｜如何避免`
 
 - 2026-12-11｜（Spike 前已知）`post.title` 不是标题｜剪切助手把类型名（文本/图片/链接/文件）存在 title 里｜标题从正文第一行生成｜不要用 title 做检索或展示
+- 2026-12-11｜发布前隐私检查误报「CLEAN」｜zsh 把 `grep --include=*.md` 里的 `*.md` 当成文件通配符，报错后 `|| echo CLEAN` 照样输出了 CLEAN｜改用 `git grep`，并检查退出码（1 才表示没有匹配）｜检查命令不要用 `|| echo OK` 这种写法吞掉错误；在 zsh 里给通配符加引号
 - 2026-12-11｜验证外部写入的可见性｜担心 App 有内存缓存｜实测：App 运行中直接 UPDATE，⌘E 呼出后立即可见；写入前备份、测完逐字段 diff 恢复｜以后做任何真实库写入测试都走「备份 → 写 → 验证 → 恢复 → diff」五步
 - 2026-12-11｜原方案用 `isDelete=1` 做软删除｜源码分析发现 App 只认 `status=1`，`isDelete` 根本不用｜改成 `status=1`｜改字段前先查 App 源码怎么用它，不要凭字段名猜
 - 2026-12-11｜（Spike 前已知）约 40% 的文本记录是 HTML｜剪切助手把富文本原样存了下来｜入索引前用 turndown 转成 Markdown｜检索和摘要都基于清洗后的文本
