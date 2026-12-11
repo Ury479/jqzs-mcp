@@ -1,5 +1,7 @@
 # jqzs-mcp · 剪切助手 MCP Server
 
+<p align="center"><img src="assets/banner.svg" alt="jqzs-mcp：让 AI 检索剪贴历史与提示词，敏感信息先脱敏" width="100%"></p>
+
 > 让 Claude、ChatGPT、Cursor、Hermes 等 AI 在对话框里直接检索和使用你在「剪切助手」里保存的剪贴历史和提示词。敏感信息会先脱敏，再交给 AI。
 
 ![status](https://img.shields.io/badge/status-开发中-orange) ![platform](https://img.shields.io/badge/platform-macOS-lightgrey) ![license](https://img.shields.io/badge/license-MIT-blue)
@@ -11,6 +13,8 @@
 ---
 
 ## 它解决什么问题？
+
+<img src="assets/workflow.svg" alt="以前要 5 步，现在说一句话" width="100%">
 
 | 以前 | 用了 jqzs-mcp 之后 |
 |---|---|
@@ -31,6 +35,10 @@
 | 🔐 **加密** | MCP 自己的本地索引加密存储，密钥放在 macOS 钥匙串里；HTTP 模式必须带访问令牌 | 🚧 V1 |
 | ↩️ **可撤销** | 每次写操作都有编号，随时可以一键撤销 | 🚧 V1 |
 
+## 它是怎么工作的
+
+<img src="assets/architecture.svg" alt="架构：AI 客户端 → jqzs-mcp（脱敏、加密索引、确认、日志）→ 剪切助手数据库，全部在本机" width="100%">
+
 ## 🛡 隐私与安全
 
 **你的剪贴历史只在你的电脑上处理。** jqzs-mcp 不联网、不上传数据，也不收集任何统计信息。
@@ -38,6 +46,9 @@
 不过要注意：AI 回答你时，它读到的内容会发给你所用的 AI 服务（Anthropic、OpenAI 等）。所以我们在**发出去之前**做了几道保护：
 
 1. **脱敏（默认开启）**：识别到的敏感片段会被替换掉，例如：
+
+   <img src="assets/redaction.svg" alt="脱敏前后对比" width="100%">
+
    ```
    原文：OPENAI_API_KEY=sk-proj-Ab3dEf...xyz
    AI 看到的：OPENAI_API_KEY=[已脱敏:api_key]
@@ -45,6 +56,9 @@
    需要原文时，AI 必须调用 `unlock_secret` 并说明理由，**由你亲自确认后**才会返回。
 2. **加密**：jqzs-mcp 为了加快搜索，会在 `~/.jqzs-mcp/` 建一份索引。这份索引只保存**脱敏后**的文本，并用 macOS 钥匙串里的密钥加密。剪切助手自己的数据库不会被加密，也不会被改动结构。
 3. **写操作保护**：
+
+   <img src="assets/write-safety.svg" alt="删除流程：请求 → 预览 → 你确认 → 备份后软删除 → 可撤销" width="100%">
+
    - 删除前先给你看预览，你确认后才执行
    - 删除是「软删除」，效果和你在剪切助手里点删除一样，可以撤销
    - 每次写入前都会备份被改动的字段，写入后都会记日志
