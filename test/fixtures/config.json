@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "groups": {
+    "100000000000101": "AI提示词",
+    "100000000000102": "工作资料",
+    "100000000000103": "私人"
+  },
+  "promptGroups": ["100000000000101"],
+  "defaultProfile": "prompts-only",
+  "profiles": {
+    "prompts-only": { "read": { "mode": "allow", "groups": ["@prompts"], "includeUngrouped": false }, "write": false },
+    "work": { "read": { "mode": "deny", "groups": ["100000000000103"], "includeUngrouped": true }, "write": false },
+    "all-read": { "read": { "mode": "deny", "groups": [], "includeUngrouped": true }, "write": false },
+    "nothing": { "read": { "mode": "allow", "groups": [], "includeUngrouped": false }, "write": false }
+  }
+}

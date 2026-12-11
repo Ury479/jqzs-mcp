@@ -8,10 +8,13 @@
 ## 常用命令
 ```bash
 npm install
-npm run dev          # tsx 启动 stdio
-npm test             # vitest，只用 test/fixtures 下的小库
-npx @modelcontextprotocol/inspector node dist/index.js
+npm test             # 先生成 test/fixtures/sample.sqlite（假数据），再跑 vitest
+npm run typecheck
+npm run dev          # 测试模式：连 fixture 库 + test/fixtures/config.json，profile=all-read
+npm run build && npx @modelcontextprotocol/inspector -e JQZS_TEST_MODE=1 -e JQZS_DB_PATH=test/fixtures/sample.sqlite -e JQZS_CONFIG_PATH=test/fixtures/config.json node dist/index.js --profile prompts-only
 ```
+- 真实库保护闸在 `src/db/paths.ts`：`REDACTION_READY=false` 时，任何方式（包括软链接）指向 `~/.clipboard/db.sqlite` 都会拒绝启动。**只有 G2 门禁通过后才能改成 true**
+- 环境变量 `JQZS_DB_PATH`、`JQZS_CONFIG_PATH` 只在 `JQZS_TEST_MODE=1` 时生效
 
 ## 铁律（违反就是 bug）
 1. **测试和调试绝不连接真实的 `~/.clipboard/db.sqlite`**，只用 `test/fixtures/*.sqlite`，或者通过 `JQZS_DB_PATH` 指向一个副本
@@ -48,6 +51,9 @@ npx @modelcontextprotocol/inspector node dist/index.js
 格式：`- YYYY-MM-DD｜现象｜根因｜修复｜如何避免`
 
 - 2026-12-11｜（Spike 前已知）`post.title` 不是标题｜剪切助手把类型名（文本/图片/链接/文件）存在 title 里｜标题从正文第一行生成｜不要用 title 做检索或展示
+- 2026-12-11｜LIKE 转义测试失败｜测试预期写错：注入样本里的 `delete_clips` 本来就含下划线，按字面匹配应该命中｜改测试，不改代码｜测试失败时先判断是代码错还是预期错；fixture 内容变动后要回头检查所有关键词测试
+- 2026-12-11｜`npm install` 报 ETARGET｜`npm view a b c version` 一次查多个包，输出没有包名，把 zod 的版本号错当成 vitest 的｜每个包单独查，或用 `npm view <pkg>@latest version`｜依赖版本写进 package.json 前逐个核对
+- 2026-12-11｜冒烟测试脚本报 `timeout: command not found`｜macOS 没有 GNU `timeout`｜改用 `(printf ...; sleep 2) | node ...` 让 stdin 自然结束｜脚本要兼容 macOS 的 BSD 工具
 - 2026-12-11｜发布前隐私检查误报「CLEAN」｜zsh 把 `grep --include=*.md` 里的 `*.md` 当成文件通配符，报错后 `|| echo CLEAN` 照样输出了 CLEAN｜改用 `git grep`，并检查退出码（1 才表示没有匹配）｜检查命令不要用 `|| echo OK` 这种写法吞掉错误；在 zsh 里给通配符加引号
 - 2026-12-11｜验证外部写入的可见性｜担心 App 有内存缓存｜实测：App 运行中直接 UPDATE，⌘E 呼出后立即可见；写入前备份、测完逐字段 diff 恢复｜以后做任何真实库写入测试都走「备份 → 写 → 验证 → 恢复 → diff」五步
 - 2026-12-11｜原方案用 `isDelete=1` 做软删除｜源码分析发现 App 只认 `status=1`，`isDelete` 根本不用｜改成 `status=1`｜改字段前先查 App 源码怎么用它，不要凭字段名猜
