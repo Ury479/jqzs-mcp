@@ -33,6 +33,9 @@ npx @modelcontextprotocol/inspector node dist/index.js
 13. **接入真实 AI 客户端之前，脱敏和统一输出网关必须已经完成并通过测试**；S1 阶段只允许连 fixture 库
 14. 错误信息只返回固定错误码和固定文案，不回显用户参数、SQL 或堆栈
 
+15. **代码里不写死任何分组名**（包括「AI提示词」）；分组一律按 id 引用，来源是用户的 `config.json`
+16. 权限检查放在服务端的统一入口，所有读出口（search/get/list/Prompts/Resources）和写出口都必须经过；MCP 不提供修改配置的工具
+
 ## 代码约定
 - 工具的输入输出都用 zod 定义 schema；工具描述用中文，写清楚「什么时候调用」
 - 一个工具一个文件（`src/tools/<name>.ts`）

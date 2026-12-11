@@ -122,7 +122,7 @@ annotations: `destructiveHint: true`
 > 脱敏规则对所有输出生效，包括 `search_clips` 的摘要、`get_clip` 的全文、Prompts 和 Resources。
 
 ## 2. Prompts
-- 来源：`groupName = PROMPT_GROUP`（默认 `AI提示词`）且 `status = 0`（所在分组的 `status` 也必须是 0）的文本记录。**不要用 `isDelete`**，App 不认这个字段（SEC-06）
+- 来源：`config.json` 里 `promptGroups` 指定的分组（按 id，可多个；没配置就不暴露任何 Prompt），并且只包含当前 profile 能读到的记录；记录本身 `status = 0`（所在分组的 `status` 也必须是 0）的文本记录。**不要用 `isDelete`**，App 不认这个字段（SEC-06）
 - `name`：`p-<完整 id>`（后 6 位可能撞号，SEC-24）
 - `title` / `description`：正文第一行的前 40 个字
 - 参数：如果正文里有 `{{变量}}` 占位符，自动生成同名的 argument；取值时替换
@@ -132,6 +132,42 @@ annotations: `destructiveHint: true`
 - `clip://{id}`：单条全文，内容和 `get_clip` 的 markdown 格式一致
 - `clip-group://{name}`：分组内的条目清单
 
+## 3.5 权限配置文件 `~/.jqzs-mcp/config.json`
+由 `npx jqzs-mcp init` 生成，之后手动编辑或重新运行 init。示例（分组 id 和名称都是示例）：
+```jsonc
+{
+  "version": 1,
+  "groups": {                                  // 只是 id → 名称的备注，方便你看懂
+    "100000000000101": "AI提示词",
+    "100000000000102": "工作资料",
+    "100000000000103": "私人"
+  },
+  "promptGroups": ["100000000000101"],         // 提示词分组，可以多个；它们会变成斜杠命令
+  "defaultProfile": "prompts-only",
+  "profiles": {
+    "prompts-only": {                          // 默认：只读提示词分组
+      "read":  { "mode": "allow", "groups": ["@prompts"], "includeUngrouped": false },
+      "write": false
+    },
+    "work": {                                  // 例：除了「私人」都能读，不能写
+      "read":  { "mode": "deny", "groups": ["100000000000103"], "includeUngrouped": true },
+      "write": false
+    },
+    "organizer": {                             // 例：能整理，写操作范围受限
+      "read":  { "mode": "deny", "groups": ["100000000000103"], "includeUngrouped": true },
+      "write": {
+        "tools": ["move_to_group", "set_tags", "delete_clips"],
+        "moveTargets": ["100000000000102", "@prompts"]   // 移入 @prompts 一律弹窗确认
+      }
+    }
+  }
+}
+```
+- `@prompts` 是 `promptGroups` 的别名
+- 客户端配置：`"args": ["-y", "jqzs-mcp@<固定版本>", "--profile", "work"]`
+- **权限对所有出口生效**：search、get、list、Prompts、Resources 都只返回当前 profile 能看到的分组；`list_groups` 也只列出能看到的分组，不暴露其他分组的名称
+- 配置里引用的分组已被删除（`status=1`）时自动忽略，并在 `config check` 里提示
+
 ## 4. 错误码
 | code | 含义 | 处理建议 |
 |---|---|---|
@@ -139,6 +175,7 @@ annotations: `destructiveHint: true`
 | `SCHEMA_MISMATCH` | 表结构或版本和预期不一致 | Server 自动切换成只读模式 |
 | `GROUP_NOT_FOUND` | 目标分组不存在 | 先调用 list_groups |
 | `REDACTION_LOCKED` | 尝试读取被脱敏的原文，但用户没有确认 | 向用户说明理由，重新请求确认 |
+| `PERMISSION_DENIED` | 当前 profile 不能读这个分组，或不能用这个写工具 | 告诉用户需要在配置里开启，不要尝试绕过 |
 | `TOKEN_INVALID` | confirm_token 过期、用过了或 ids 不匹配 | 重新走预览 |
 | `LIMIT_EXCEEDED` | 一次超过 50 行 | 分批处理 |
 | `UNDO_CONFLICT` | 记录在操作之后被改过 | 返回冲突行，交给用户决定 |
