@@ -13,7 +13,8 @@ npm run typecheck
 npm run dev          # 测试模式：连 fixture 库 + test/fixtures/config.json，profile=all-read
 npm run build && npx @modelcontextprotocol/inspector -e JQZS_TEST_MODE=1 -e JQZS_DB_PATH=test/fixtures/sample.sqlite -e JQZS_CONFIG_PATH=test/fixtures/config.json node dist/index.js --profile prompts-only
 ```
-- 真实库保护闸在 `src/db/paths.ts`：`REDACTION_READY=false` 时，任何方式（包括软链接）指向 `~/.clipboard/db.sqlite` 都会拒绝启动。**只有 G2 门禁通过后才能改成 true**
+- 真实库保护闸在 `src/db/paths.ts`：`REDACTION_READY` 已在 G2 通过后设为 true。**脱敏或输出网关出现任何回归时，第一时间改回 false**
+- 首次在真机运行：`npx tsx src/index.ts init` 生成配置；索引在 `~/.jqzs-mcp/index.sqlite`，密钥在钥匙串（service=jqzs-mcp）
 - 环境变量 `JQZS_DB_PATH`、`JQZS_CONFIG_PATH` 只在 `JQZS_TEST_MODE=1` 时生效
 
 ## 铁律（违反就是 bug）
@@ -51,6 +52,9 @@ npm run build && npx @modelcontextprotocol/inspector -e JQZS_TEST_MODE=1 -e JQZS
 格式：`- YYYY-MM-DD｜现象｜根因｜修复｜如何避免`
 
 - 2026-12-11｜（Spike 前已知）`post.title` 不是标题｜剪切助手把类型名（文本/图片/链接/文件）存在 title 里｜标题从正文第一行生成｜不要用 title 做检索或展示
+- 2026-12-11｜已修好的测试又坏了｜在两个地方各存一份代码（云端工作区 + 仓库），用旧副本强制覆盖了仓库里的修复｜重新修复｜**仓库是唯一准版本**；改文件前先从仓库读最新内容，不要用缓存的副本覆盖
+- 2026-12-11｜新复制的记录搜不到｜增量同步只看 updateTime 水位，比水位旧的新记录（时钟回拨、测试数据）被永久跳过｜一致性校验改为同时「删多余、补遗漏」，强制同步时也执行｜同步逻辑不能假设时间单调递增
+- 2026-12-11｜4 MiB 嵌套 HTML 处理 12.7 秒｜turndown 解析深层嵌套 DOM 代价不可控｜标签 >5000 个时直接线性去标签；单条处理失败不影响整批同步｜所有解析器都要有输入规模上限和失败兜底
 - 2026-12-11｜LIKE 转义测试失败｜测试预期写错：注入样本里的 `delete_clips` 本来就含下划线，按字面匹配应该命中｜改测试，不改代码｜测试失败时先判断是代码错还是预期错；fixture 内容变动后要回头检查所有关键词测试
 - 2026-12-11｜`npm install` 报 ETARGET｜`npm view a b c version` 一次查多个包，输出没有包名，把 zod 的版本号错当成 vitest 的｜每个包单独查，或用 `npm view <pkg>@latest version`｜依赖版本写进 package.json 前逐个核对
 - 2026-12-11｜冒烟测试脚本报 `timeout: command not found`｜macOS 没有 GNU `timeout`｜改用 `(printf ...; sleep 2) | node ...` 让 stdin 自然结束｜脚本要兼容 macOS 的 BSD 工具

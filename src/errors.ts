@@ -12,6 +12,9 @@ export const ERROR_MESSAGES = {
   REAL_DB_LOCKED: "脱敏功能尚未完成，当前开发版本禁止连接真实的剪切助手数据库。",
   DB_UNAVAILABLE: "无法打开数据库文件。",
   INVALID_INPUT: "参数不合法。",
+  INVALID_CURSOR: "分页游标无效或已过期，请重新搜索。",
+  INDEX_UNENCRYPTED: "检索索引的加密自检没有通过，已停止使用索引。",
+  KEYCHAIN_UNAVAILABLE: "无法访问 macOS 钥匙串，检索索引不可用。",
   INTERNAL: "服务内部错误。",
 } as const;
 

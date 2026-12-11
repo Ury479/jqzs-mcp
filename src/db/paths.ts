@@ -8,8 +8,11 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { JqzsError } from "../errors.js";
 
-/** S2 完成脱敏网关并通过 G2 门禁后才能改成 true */
-export const REDACTION_READY = false;
+/**
+ * 脱敏网关是否已通过 G2 安全验收（2026-12-11 通过，见 docs/08 §七）。
+ * 如果以后脱敏或输出网关出现回归，把它改回 false，即可立刻切断真实数据。
+ */
+export const REDACTION_READY = true;
 
 export function realDbPath(home = homedir()): string {
   return join(home, ".clipboard", "db.sqlite");

@@ -51,7 +51,7 @@ export interface SearchParams {
   offset: number;
 }
 
-export class SourceDb {
+export class SourceDb implements SourceSync {
   private db: Database.Database;
 
   constructor(path: string) {
@@ -166,6 +166,101 @@ export class SourceDb {
     return rows.map(mapClip);
   }
 
+  /**
+   * 增量拉取：按 (updateTime, id) 复合水位，包含已删除（status=1）的行，用来把它们从索引里移除。
+   * 只拉文本和链接；图片、文件、未知类型的正文永远不加载（AT-085/086/087）。
+   */
+  changedSince(afterTime: string, afterId: string, limit: number): ChangedRow[] {
+    const rows = this.db
+      .prepare(
+        `SELECT p.id, p.contentType, p.status, p.content, p.groupId, p.groupName, p.tags, p.sourceApp, p.createTime, p.editTime, p.updateTime
+           FROM post p
+          WHERE p.contentType IN (${READABLE_CONTENT_TYPES.join(",")})
+            AND (p.updateTime > ? OR (p.updateTime = ? AND CAST(p.id AS TEXT) > ?))
+          ORDER BY p.updateTime ASC, CAST(p.id AS TEXT) ASC
+          LIMIT ?`,
+      )
+      .all(afterTime, afterTime, afterId, limit) as (RawClip & { status: bigint; editTime: string })[];
+    return rows.map((r) => {
+      const c = mapClip(r);
+      return {
+        id: c.id, type: c.type, status: Number(r.status), content: c.content, groupId: c.groupId, groupName: c.groupName,
+        tags: c.tags, sourceApp: c.sourceApp, createdAt: c.createdAt, editTime: toIso(r.editTime), updateTimeRaw: r.updateTime,
+      };
+    });
+  }
+
+  /** 按 id 取记录（用于一致性校验时补齐漏同步的记录）；同样只取文本和链接 */
+  rowsByIds(ids: string[]): ChangedRow[] {
+    const out: ChangedRow[] = [];
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const rows = this.db
+        .prepare(
+          `SELECT p.id, p.contentType, p.status, p.content, p.groupId, p.groupName, p.tags, p.sourceApp, p.createTime, p.editTime, p.updateTime
+             FROM post p WHERE p.contentType IN (${READABLE_CONTENT_TYPES.join(",")}) AND p.id IN (${chunk.map(() => "?").join(",")})`,
+        )
+        .all(...chunk.map((x) => BigInt(x))) as (RawClip & { status: bigint; editTime: string })[];
+      for (const r of rows) {
+        const c = mapClip(r);
+        out.push({
+          id: c.id, type: c.type, status: Number(r.status), content: c.content, groupId: c.groupId, groupName: c.groupName,
+          tags: c.tags, sourceApp: c.sourceApp, createdAt: c.createdAt, editTime: toIso(r.editTime), updateTimeRaw: r.updateTime,
+        });
+      }
+    }
+    return out;
+  }
+
+  /** 所有有效记录的 id（只取 id，不取内容），用于每日一致性校验 */
+  liveIds(): Set<string> {
+    const rows = this.db
+      .prepare(`SELECT p.id FROM post p WHERE p.status = 0 AND p.contentType IN (${READABLE_CONTENT_TYPES.join(",")})`)
+      .all() as { id: bigint }[];
+    return new Set(rows.map((r) => String(r.id)));
+  }
+
+  /** 批量确认哪些 id 当前仍然有效、且在可见范围内（返回结果前的最终把关，评审 SEC-06） */
+  visibleIds(scope: Scope, ids: string[]): Set<string> {
+    const out = new Set<string>();
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const params: unknown[] = [];
+      const where = this.baseWhere(scope, params);
+      params.push(...chunk.map((x) => BigInt(x)));
+      const rows = this.db
+        .prepare(`SELECT p.id FROM post p WHERE ${where} AND p.id IN (${chunk.map(() => "?").join(",")})`)
+        .all(...params) as { id: bigint }[];
+      for (const r of rows) out.add(String(r.id));
+    }
+    return out;
+  }
+
+  /** 所有未删除的分组及其中有效记录数（给 init / config check 用，只读名称和数量，不读内容） */
+  allGroups(): { id: string; name: string; count: number; deleted: boolean }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT g.id, g.groupName AS name, g.status,
+                (SELECT COUNT(*) FROM post p WHERE p.groupId = g.id AND p.status = 0 AND p.contentType IN (${READABLE_CONTENT_TYPES.join(",")})) AS n
+           FROM post_group g ORDER BY g.sorted ASC`,
+      )
+      .all() as { id: bigint; name: string; status: bigint; n: bigint }[];
+    return rows.map((r) => ({ id: String(r.id), name: r.name, count: Number(r.n), deleted: Number(r.status) !== 0 }));
+  }
+
+  ungroupedCount(): number {
+    const r = this.db
+      .prepare(`SELECT COUNT(*) AS n FROM post p WHERE p.groupId IS NULL AND p.status = 0 AND p.contentType IN (${READABLE_CONTENT_TYPES.join(",")})`)
+      .get() as { n: bigint };
+    return Number(r.n);
+  }
+
+  /** 数据库身份：用于确认索引对应的是同一个源库（换库后重建索引） */
+  sourceIdentity(): string {
+    const r = this.db.prepare(`SELECT MIN(createTime) AS t, MIN(id) AS i FROM post`).get() as { t: string | null; i: bigint | null };
+    return `${r.t ?? "empty"}|${r.i ?? 0}`;
+  }
+
   getById(scope: Scope, id: string): ClipRow | null {
     const params: unknown[] = [];
     const where = this.baseWhere(scope, params);
@@ -178,6 +273,20 @@ export class SourceDb {
       .get(...params) as RawClip | undefined;
     return row ? mapClip(row) : null;
   }
+}
+
+export interface ChangedRow {
+  id: string; type: ClipType; status: number; content: string; groupId: string | null; groupName: string;
+  tags: string[]; sourceApp: string | null; createdAt: string; editTime: string; updateTimeRaw: string;
+}
+
+/** 给 SourceDb 补充索引同步需要的方法（只读） */
+export interface SourceSync {
+  changedSince(afterTime: string, afterId: string, limit: number): ChangedRow[];
+  liveIds(): Set<string>;
+  rowsByIds(ids: string[]): ChangedRow[];
+  visibleIds(scope: Scope, ids: string[]): Set<string>;
+  sourceIdentity(): string;
 }
 
 interface RawClip {

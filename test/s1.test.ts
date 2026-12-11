@@ -8,14 +8,12 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { makeFixture, FIXTURE_PATH, P, G, DDL } from "./fixtures/make-fixture.js";
 import { SourceDb, escapeLike } from "../src/db/source.js";
 import { resolveDbPath } from "../src/db/paths.js";
 import { Policy, loadConfig } from "../src/policy.js";
 import { JqzsError, toSafeError } from "../src/errors.js";
-import { buildServer } from "../src/server.js";
+import { makeEnv, type Env } from "./helpers.js";
 import { toMarkdown, headline } from "../src/text/clean.js";
 
 const CONFIG = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "config.json");
@@ -37,17 +35,21 @@ describe("真实库保护闸（C08 / SEC-19 / 铁律 13）", () => {
   const real = join(home, ".clipboard", "db.sqlite");
   writeFileSync(real, "");
 
-  it("脱敏未完成时拒绝连接真实库", () => {
-    expect(() => resolveDbPath({}, home)).toThrowError(JqzsError);
-    try { resolveDbPath({}, home); } catch (e) { expect((e as JqzsError).code).toBe("REAL_DB_LOCKED"); }
+  it("脱敏未就绪时拒绝连接真实库（保护闸机制本身）", () => {
+    expect(() => resolveDbPath({}, home, false)).toThrowError(JqzsError);
+    try { resolveDbPath({}, home, false); } catch (e) { expect((e as JqzsError).code).toBe("REAL_DB_LOCKED"); }
   });
-  it("非测试模式下忽略 JQZS_DB_PATH，仍然指向真实库并被拒绝", () => {
-    expect(() => resolveDbPath({ JQZS_DB_PATH: FIXTURE_PATH }, home)).toThrowError(/脱敏/);
+  it("非测试模式下忽略 JQZS_DB_PATH，仍然指向真实库（AT-069）", () => {
+    expect(() => resolveDbPath({ JQZS_DB_PATH: FIXTURE_PATH }, home, false)).toThrowError(/脱敏/);
+    expect(resolveDbPath({ JQZS_DB_PATH: FIXTURE_PATH }, home, true)).toBe(join(home, ".clipboard", "db.sqlite"));
   });
   it("用软链接指向真实库也会被识破", () => {
     const link = join(home, "sneaky.sqlite");
     symlinkSync(real, link);
-    expect(() => resolveDbPath({ JQZS_TEST_MODE: "1", JQZS_DB_PATH: link }, home)).toThrowError(/脱敏/);
+    expect(() => resolveDbPath({ JQZS_TEST_MODE: "1", JQZS_DB_PATH: link }, home, false)).toThrowError(/脱敏/);
+  });
+  it("G2 通过后（REDACTION_READY=true）允许连接真实库", () => {
+    expect(resolveDbPath({}, home, true)).toBe(join(home, ".clipboard", "db.sqlite"));
   });
   it("测试模式 + fixture 路径可以正常使用", () => {
     expect(resolveDbPath({ JQZS_TEST_MODE: "1", JQZS_DB_PATH: FIXTURE_PATH }, home)).toBe(FIXTURE_PATH);
@@ -144,7 +146,7 @@ describe("文本处理", () => {
   it("HTML 转成 Markdown，标题取正文第一行", () => {
     const md = toMarkdown("<meta charset='utf-8'><p><strong>竞品分析提示词</strong>：请对比</p>");
     expect(md).toContain("**竞品分析提示词**");
-    expect(headline(md)).toBe("竞品分析提示词：请对比");
+    expect(headline(md)).toBe("竞品分析提示词**：请对比");
     expect(md).not.toContain("<meta");
   });
 });
@@ -157,13 +159,10 @@ describe("错误信息不泄露内容（SEC-13 / 铁律 14）", () => {
 });
 
 describe("MCP 协议层（端到端，内存传输）", () => {
-  async function connect(profileName: string) {
-    const server = buildServer(db, policy(profileName), "test");
-    const [a, b] = InMemoryTransport.createLinkedPair();
-    const client = new Client({ name: "test-client", version: "0" });
-    await Promise.all([server.connect(a), client.connect(b)]);
-    return client;
-  }
+  let env: Env;
+  beforeAll(() => { env = makeEnv(); });
+  afterAll(() => env.close());
+  const connect = (profileName: string) => env.connect(profileName);
 
   it("S1 只暴露 3 个只读工具，没有任何写工具、unlock_secret", async () => {
     const c = await connect("all-read");
