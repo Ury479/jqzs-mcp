@@ -9,7 +9,6 @@
 ```bash
 npm install
 npm run dev          # tsx 启动 stdio
-npm run dev:http     # --http --port 3927
 npm test             # vitest，只用 test/fixtures 下的小库
 npx @modelcontextprotocol/inspector node dist/index.js
 ```
@@ -35,6 +34,9 @@ npx @modelcontextprotocol/inspector node dist/index.js
 
 15. **代码里不写死任何分组名**（包括「AI提示词」）；分组一律按 id 引用，来源是用户的 `config.json`
 16. 权限检查放在服务端的统一入口，所有读出口（search/get/list/Prompts/Resources）和写出口都必须经过；MCP 不提供修改配置的工具
+
+17. **批准只能来自 Server 自己弹出的系统对话框**；任何返回给 AI 的内容里都不能包含可以「代表用户批准」的令牌或字段
+18. V1 不实现 `unlock_secret` 和 HTTP 传输；相关代码不得出现在发布产物里
 
 ## 代码约定
 - 工具的输入输出都用 zod 定义 schema；工具描述用中文，写清楚「什么时候调用」

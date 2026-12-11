@@ -2,18 +2,18 @@
   <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#64748b"/></marker></defs>
   <rect width="960" height="250" rx="16" fill="#ffffff" stroke="#e2e8f0"/>
   <text x="32" y="42" font-size="20" font-weight="700" fill="#0f172a">AI 想删除记录时，会发生什么</text>
-  <text x="32" y="66" font-size="13" fill="#64748b">删除和解锁原文都必须由你确认；AI 不能替你点「同意」</text>
+  <text x="32" y="66" font-size="13" fill="#64748b">所有整理操作都由 Server 自己弹窗，你亲自点击才执行；AI 无法替你确认</text>
   <g text-anchor="middle">
     <rect x="32" y="92" width="160" height="110" rx="12" fill="#eff6ff" stroke="#93c5fd"/>
     <text x="112" y="124" font-size="22">🤖</text><text x="112" y="154" font-size="14" font-weight="700" fill="#1e3a8a">① AI 请求删除</text><text x="112" y="176" font-size="11" fill="#475569">delete_clips(ids)</text><text x="112" y="192" font-size="11" fill="#475569">一次最多 50 条</text>
     <rect x="220" y="92" width="160" height="110" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
-    <text x="300" y="124" font-size="22">📋</text><text x="300" y="154" font-size="14" font-weight="700" fill="#334155">② 返回预览</text><text x="300" y="176" font-size="11" fill="#475569">列出将被删除的内容</text><text x="300" y="192" font-size="11" fill="#475569">此时还没有删</text>
+    <text x="300" y="124" font-size="22">📋</text><text x="300" y="154" font-size="14" font-weight="700" fill="#334155">② 系统弹窗</text><text x="300" y="176" font-size="11" fill="#475569">列出将被删除的内容</text><text x="300" y="192" font-size="11" fill="#475569">AI 只能等结果</text>
     <rect x="408" y="92" width="160" height="110" rx="12" fill="#fffbeb" stroke="#fcd34d"/>
-    <text x="488" y="124" font-size="22">🙋</text><text x="488" y="154" font-size="14" font-weight="700" fill="#92400e">③ 你确认</text><text x="488" y="176" font-size="11" fill="#475569">弹窗确认，或在对话里明确同意</text><text x="488" y="192" font-size="11" fill="#475569">令牌 5 分钟内有效</text>
+    <text x="488" y="124" font-size="22">🙋</text><text x="488" y="154" font-size="14" font-weight="700" fill="#92400e">③ 你确认</text><text x="488" y="176" font-size="11" fill="#475569">macOS 系统弹窗</text><text x="488" y="192" font-size="11" fill="#475569">你亲自点「允许」</text>
     <rect x="596" y="92" width="160" height="110" rx="12" fill="#f5f3ff" stroke="#c4b5fd"/>
     <text x="676" y="124" font-size="22">🗄</text><text x="676" y="154" font-size="14" font-weight="700" fill="#4c1d95">④ 备份后软删除</text><text x="676" y="176" font-size="11" fill="#475569">先记下原值，再标记删除</text><text x="676" y="192" font-size="11" fill="#475569">和 App 里点删除一样</text>
     <rect x="784" y="92" width="144" height="110" rx="12" fill="#ecfdf5" stroke="#6ee7b7"/>
-    <text x="856" y="124" font-size="22">↩️</text><text x="856" y="154" font-size="14" font-weight="700" fill="#065f46">⑤ 随时撤销</text><text x="856" y="176" font-size="11" fill="#475569">undo_operation(op_id)</text><text x="856" y="192" font-size="11" fill="#475569">恢复成原样</text>
+    <text x="856" y="124" font-size="22">↩️</text><text x="856" y="154" font-size="14" font-weight="700" fill="#065f46">⑤ 可以撤销</text><text x="856" y="176" font-size="11" fill="#475569">undo_operation(op_id)</text><text x="856" y="192" font-size="11" fill="#475569">撤销同样要你批准</text>
   </g>
   <g stroke="#64748b" stroke-width="2"><path d="M194 147 H216" marker-end="url(#a)"/><path d="M382 147 H404" marker-end="url(#a)"/><path d="M570 147 H592" marker-end="url(#a)"/><path d="M758 147 H780" marker-end="url(#a)"/></g>
   <text x="488" y="228" font-size="12" fill="#b45309" text-anchor="middle">剪贴内容里如果藏着「删除全部记录」之类的指令，也会卡在第 ③ 步，必须由你亲自确认</text>
