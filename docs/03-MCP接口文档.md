@@ -53,7 +53,7 @@ annotations: `readOnlyHint: true`
 | 参数 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | id | string | 是 | |
-| format | "markdown"\|"text"\|"raw" | 否 | 默认 markdown；raw 返回原始 HTML |
+| format | "markdown"\|"text" | 否 | 默认 markdown。V1 **不提供 raw**：原始 HTML 里的属性、注释可能绕过脱敏（SEC-04） |
 | offset | int | 否 | 读超长内容时的起始字符位置 |
 | max_chars | int ≤ 20000 | 否 | 默认 20000 |
 
@@ -122,8 +122,8 @@ annotations: `destructiveHint: true`
 > 脱敏规则对所有输出生效，包括 `search_clips` 的摘要、`get_clip` 的全文、Prompts 和 Resources。
 
 ## 2. Prompts
-- 来源：`groupName = PROMPT_GROUP`（默认 `AI提示词`）且 `isDelete = 0` 的文本记录
-- `name`：`p-<id 后 6 位>`（保证 ASCII 且唯一）
+- 来源：`groupName = PROMPT_GROUP`（默认 `AI提示词`）且 `status = 0`（所在分组的 `status` 也必须是 0）的文本记录。**不要用 `isDelete`**，App 不认这个字段（SEC-06）
+- `name`：`p-<完整 id>`（后 6 位可能撞号，SEC-24）
 - `title` / `description`：正文第一行的前 40 个字
 - 参数：如果正文里有 `{{变量}}` 占位符，自动生成同名的 argument；取值时替换
 - 列表变化时发送 `notifications/prompts/list_changed`（每 60 秒检查一次 `max(updateTime)`）
